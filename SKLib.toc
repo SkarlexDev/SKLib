@@ -1,0 +1,13 @@
+## Interface: 120100, 120105
+## X-Interface: 120100, 120105
+
+## Title: SKLib
+## Author: Skarlex
+## Version: 1.0.0
+## Notes: Shared UI theme and utility functions for Skarlex addons.
+## IconTexture: Interface\AddOns\SKLib\Media\Textures\Logo
+
+SKLib.lua
+Core\Theme.lua
+Core\Utilities.lua
+Core\UI.lua
