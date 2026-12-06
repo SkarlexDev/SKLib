@@ -6,6 +6,7 @@ SKLib is a standalone World of Warcraft addon that provides shared UI theme, fra
 
 - `SKLib.toc` declares addon metadata and load order.
 - `SKLib.lua` initializes the shared `SKLib` namespace.
+- `Libs/` loads the shared Ace3, LibStub, CallbackHandler, LibDataBroker, and LibDBIcon libraries.
 - `Core/Theme.lua` defines fonts, typography, spacing, and the shared color palette.
 - `Core/UI.lua` provides frame, font, backdrop, button, toggle, slider, and color-picker builders.
 - `Core/Utilities.lua` provides number, money, and WoW color-text formatters.
@@ -18,4 +19,4 @@ SKLib is a standalone World of Warcraft addon that provides shared UI theme, fra
 - `SKLib.UI` provides `FrameBuilder`, `FontBuilder`, `CreateFont`, `CreateBackdropFrame`, `ButtonBuilder`, `ToggleBuilder`, `SliderRowBuilder`, `ColorPickerRowBuilder`, and `SliderBuilder`.
 - `SKLib.Util` provides `ColorText`, `FormatNumber`, `FormatGoldAmount`, and `FormatMoney`.
 
-Consumers must declare `SKLib` as a required addon dependency and access the shared API through `_G.SKLib`.
+Consumers must declare `SKLib` as a required addon dependency. Shared Ace3 and minimap libraries are available through `LibStub`; access the SKLib UI and utility API through `_G.SKLib`.
