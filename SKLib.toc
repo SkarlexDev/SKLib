@@ -3,7 +3,7 @@
 
 ## Title: SKLib
 ## Author: Skarlex
-## Version: 1.1.0
+## Version: 1.1.1
 ## Notes: Shared UI theme and utility functions for Skarlex addons.
 ## IconTexture: Interface\AddOns\SKLib\Media\Textures\Logo
 
@@ -29,4 +29,5 @@ Libs\AceSerializer-3.0\AceSerializer-3.0.xml
 SKLib.lua
 Core\Theme.lua
 Core\Utilities.lua
-Core\UI.lua
+Core\UI\Base.lua
+Core\UI\Widgets.lua

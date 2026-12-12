@@ -1,3 +1,5 @@
+-- NOTE: SKLib UI builders have been split into Core/UI/Base.lua and Core/UI/Widgets.lua.
+-- This file is no longer loaded by SKLib.toc (kept for reference only).
 local SKLib = assert(_G.SKLib, "SKLib must load before its UI builders")
 local UI = SKLib.UI or {}
 SKLib.UI = UI
