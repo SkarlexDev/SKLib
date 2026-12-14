@@ -135,20 +135,41 @@ function UI:ToggleBuilder(params)
     })
     thumb:EnableMouse(false)
 
+    local hovered = false
     local function Refresh()
         local enabled = params.getValue and params.getValue() == true or false
         local switchColor = enabled and (params.switchOnColor or COLORS.accentSoft)
             or (params.switchBackground or COLORS.background)
         local thumbColor = enabled and (params.thumbOnColor or COLORS.accent)
             or (params.thumbOffColor or COLORS.muted)
+
+        if hovered then
+            switchColor = enabled and (params.switchHoverOnColor or switchColor)
+                or (params.switchHoverOffColor or COLORS.panelHover)
+            thumbColor = params.thumbHoverColor or COLORS.text
+        end
+
         switch:SetBackdropColor(unpack(switchColor))
+        switch:SetBackdropBorderColor(unpack(
+            hovered and (params.switchHoverBorder or COLORS.accent)
+            or (params.switchBorder or COLORS.border)))
+        switch:SetAlpha(hovered and 1 or (params.switchAlpha or 0.9))
         thumb:ClearAllPoints()
         thumb:SetPoint(enabled and "RIGHT" or "LEFT", switch,
             enabled and "RIGHT" or "LEFT", enabled and -3 or 3, 0)
         thumb:SetBackdropColor(unpack(thumbColor))
         thumb:SetBackdropBorderColor(unpack(thumbColor))
+        thumb:SetAlpha(hovered and 1 or (params.thumbAlpha or 0.9))
     end
 
+    row:HookScript("OnEnter", function()
+        hovered = true
+        Refresh()
+    end)
+    row:HookScript("OnLeave", function()
+        hovered = false
+        Refresh()
+    end)
     row:SetScript("OnClick", function()
         local enabled = params.getValue and params.getValue() == true or false
         if params.onValueChanged then
@@ -322,4 +343,182 @@ function UI:SliderBuilder(params)
     end
     slider:SetCurrentValue(params.value or minimum)
     return slider
+end
+
+-- Minimal themed scrollbar with scrolling, track paging, and thumb dragging.
+function UI:ScrollbarBuilder(params)
+    params = params or {}
+    local scrollFrame = params.scrollFrame
+    assert(scrollFrame, "ScrollbarBuilder requires a scroll frame")
+
+    local parent = params.parent or scrollFrame
+    local width = params.width or 8
+    local offset = params.offset or 4
+    local thumbInset = params.thumbInset or 1
+    local minimumThumbHeight = params.minimumThumbHeight or 24
+    local trackColor = params.trackColor or COLORS.border
+    local thumbColor = params.thumbColor or COLORS.accentSoft
+    local thumbHoverColor = params.thumbHoverColor or COLORS.accent
+    local trackAlpha = params.trackAlpha or 0.2
+    local thumbAlpha = params.thumbAlpha or 0.35
+    local thumbHoverAlpha = params.thumbHoverAlpha or 0.8
+
+    local scrollbar = CreateFrame("Frame", nil, parent)
+    scrollbar:SetWidth(width)
+    scrollbar:SetPoint("TOPLEFT", scrollFrame, "TOPRIGHT", offset, 0)
+    scrollbar:SetPoint("BOTTOMLEFT", scrollFrame, "BOTTOMRIGHT", offset, 0)
+    scrollbar:Hide()
+
+    local track = scrollbar:CreateTexture(nil, "BACKGROUND")
+    track:SetColorTexture(unpack(trackColor))
+    track:SetAlpha(trackAlpha)
+    track:SetPoint("TOP", scrollbar, "TOP", 0, -2)
+    track:SetPoint("BOTTOM", scrollbar, "BOTTOM", 0, 2)
+    track:SetWidth(params.trackWidth or 2)
+
+    local thumb = CreateFrame("Button", nil, scrollbar)
+    thumb:EnableMouse(true)
+    local thumbTexture = thumb:CreateTexture(nil, "ARTWORK")
+    thumbTexture:SetAllPoints()
+    thumbTexture:SetColorTexture(unpack(thumbColor))
+    thumbTexture:SetAlpha(thumbAlpha)
+    thumb.texture = thumbTexture
+    thumb:SetPoint("TOPLEFT", scrollbar, "TOPLEFT", thumbInset, 0)
+    thumb:SetPoint("TOPRIGHT", scrollbar, "TOPRIGHT", -thumbInset, 0)
+    thumb:SetHeight(minimumThumbHeight)
+    scrollbar.thumb = thumb
+
+    local function SetThumbAppearance(hovered)
+        if hovered then
+            thumbTexture:SetColorTexture(unpack(thumbHoverColor))
+            thumbTexture:SetAlpha(thumbHoverAlpha)
+        else
+            thumbTexture:SetColorTexture(unpack(thumbColor))
+            thumbTexture:SetAlpha(thumbAlpha)
+        end
+    end
+
+    local function UpdateThumb()
+        local viewHeight = scrollFrame:GetHeight()
+        local content = scrollFrame:GetScrollChild()
+        local contentHeight = content and content:GetHeight() or viewHeight
+        local scrollRange = scrollFrame:GetVerticalScrollRange()
+
+        if viewHeight <= 0 or contentHeight <= viewHeight or scrollRange <= 0 then
+            scrollbar:Hide()
+            return
+        end
+
+        scrollbar:Show()
+
+        local thumbHeight = math.min(
+            math.max(viewHeight / contentHeight * viewHeight, minimumThumbHeight),
+            viewHeight
+        )
+        local maxThumbOffset = math.max(viewHeight - thumbHeight, 0)
+        local scrollPosition = math.max(0, math.min(scrollFrame:GetVerticalScroll() / scrollRange, 1))
+        local thumbOffset = maxThumbOffset * scrollPosition
+
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOPLEFT", scrollbar, "TOPLEFT", thumbInset, -thumbOffset)
+        thumb:SetPoint("TOPRIGHT", scrollbar, "TOPRIGHT", -thumbInset, -thumbOffset)
+        thumb:SetHeight(thumbHeight)
+    end
+
+    local isDragging = false
+    local dragStartY = 0
+    local dragStartOffset = 0
+
+    thumb:SetScript("OnEnter", function()
+        SetThumbAppearance(true)
+    end)
+    thumb:SetScript("OnLeave", function()
+        if not isDragging then
+            SetThumbAppearance(false)
+        end
+    end)
+    thumb:SetScript("OnMouseDown", function(_, button)
+        if button ~= "LeftButton" then
+            return
+        end
+
+        isDragging = true
+        SetThumbAppearance(true)
+        local _, cursorY = GetCursorPosition()
+        local scale = scrollbar:GetEffectiveScale()
+        dragStartY = cursorY / scale
+        dragStartOffset = scrollbar:GetTop() - thumb:GetTop()
+
+        scrollbar:SetScript("OnUpdate", function(self)
+            if not IsMouseButtonDown("LeftButton") then
+                isDragging = false
+                self:SetScript("OnUpdate", nil)
+                SetThumbAppearance(thumb:IsMouseOver())
+                return
+            end
+
+            local _, currentCursorY = GetCursorPosition()
+            local currentY = currentCursorY / scale
+            local maxThumbOffset = math.max(scrollbar:GetHeight() - thumb:GetHeight(), 1)
+            local newThumbOffset = math.max(0, math.min(
+                dragStartOffset + dragStartY - currentY,
+                maxThumbOffset
+            ))
+            local scrollRange = scrollFrame:GetVerticalScrollRange()
+            scrollFrame:SetVerticalScroll(newThumbOffset / maxThumbOffset * scrollRange)
+        end)
+    end)
+    thumb:SetScript("OnMouseUp", function()
+        isDragging = false
+        scrollbar:SetScript("OnUpdate", nil)
+        SetThumbAppearance(thumb:IsMouseOver())
+    end)
+
+    scrollbar:EnableMouse(true)
+    scrollbar:SetScript("OnMouseDown", function(_, button)
+        if button ~= "LeftButton" or isDragging then
+            return
+        end
+
+        local _, cursorY = GetCursorPosition()
+        local clickY = cursorY / scrollbar:GetEffectiveScale()
+        local thumbTop = thumb:GetTop()
+        local thumbBottom = thumb:GetBottom()
+        local scrollAmount = params.pageStep or scrollFrame:GetHeight()
+        local currentScroll = scrollFrame:GetVerticalScroll()
+        local scrollRange = scrollFrame:GetVerticalScrollRange()
+
+        if clickY > thumbTop then
+            scrollFrame:SetVerticalScroll(math.max(0, currentScroll - scrollAmount))
+        elseif clickY < thumbBottom then
+            scrollFrame:SetVerticalScroll(math.min(scrollRange, currentScroll + scrollAmount))
+        end
+    end)
+
+    if params.mouseWheel ~= false then
+        scrollFrame:EnableMouseWheel(true)
+        scrollFrame:HookScript("OnMouseWheel", function(frame, delta)
+            local scrollRange = frame:GetVerticalScrollRange()
+            local step = params.scrollStep or math.max(frame:GetHeight() / 10, 1)
+            local currentScroll = frame:GetVerticalScroll()
+            frame:SetVerticalScroll(math.max(0, math.min(
+                scrollRange,
+                currentScroll - delta * step
+            )))
+        end)
+    end
+
+    scrollFrame:HookScript("OnVerticalScroll", UpdateThumb)
+    scrollFrame:HookScript("OnSizeChanged", UpdateThumb)
+    scrollFrame:HookScript("OnShow", function(frame)
+        frame:UpdateScrollChildRect()
+        UpdateThumb()
+    end)
+    if scrollFrame:GetScrollChild() then
+        scrollFrame:GetScrollChild():HookScript("OnSizeChanged", UpdateThumb)
+    end
+
+    scrollbar.Update = UpdateThumb
+    UpdateThumb()
+    return scrollbar, thumb
 end

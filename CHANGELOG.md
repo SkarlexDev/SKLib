@@ -1,5 +1,11 @@
 # SKLib
 
+## 1.1.2
+- Add a reusable themed scrollbar with proportional thumb sizing, dragging, track paging, and mouse-wheel support.
+
+## 1.1.1
+- Updates
+
 ## 1.1.0
 - Bundle shared Ace3, LibDataBroker, and LibDBIcon libraries for dependent addons.
 

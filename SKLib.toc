@@ -3,7 +3,7 @@
 
 ## Title: SKLib
 ## Author: Skarlex
-## Version: 1.1.1
+## Version: 1.1.2
 ## Notes: Shared UI theme and utility functions for Skarlex addons.
 ## IconTexture: Interface\AddOns\SKLib\Media\Textures\Logo
 
