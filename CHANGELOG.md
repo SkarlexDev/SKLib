@@ -1,5 +1,8 @@
 # SKLib
 
+## 1.1.3
+- Game version update
+
 ## 1.1.2
 - Add a reusable themed scrollbar with proportional thumb sizing, dragging, track paging, and mouse-wheel support.
 
