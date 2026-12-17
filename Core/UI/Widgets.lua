@@ -7,7 +7,7 @@ local DEFAULT_INSETS = UI.DEFAULT_INSETS
 
 -- Cache frequently used globals for the widget builder path
 local math_floor = math.floor
-local unpack = unpack
+local unpack = unpack or table.unpack
 local tostring = tostring
 
 local widgetSequence = 0
@@ -292,18 +292,35 @@ function UI:ColorPickerRowBuilder(params)
             end
             Refresh()
         end
-        ColorPickerFrame:SetupColorPickerAndShow({
-            r = oldRed,
-            g = oldGreen,
-            b = oldBlue,
-            hasOpacity = false,
-            swatchFunc = function()
-                ApplyColor(ColorPickerFrame:GetColorRGB())
-            end,
-            cancelFunc = function()
+        if ColorPickerFrame.SetupColorPickerAndShow then
+            ColorPickerFrame:SetupColorPickerAndShow({
+                r = oldRed,
+                g = oldGreen,
+                b = oldBlue,
+                hasOpacity = false,
+                swatchFunc = function()
+                    ApplyColor(ColorPickerFrame:GetColorRGB())
+                end,
+                cancelFunc = function()
+                    ApplyColor(oldRed, oldGreen, oldBlue)
+                end,
+            })
+        else
+            -- Legacy clients (Forever / Classic / old retail) use the per-frame color picker API
+            local function OnCancel()
                 ApplyColor(oldRed, oldGreen, oldBlue)
-            end,
-        })
+            end
+            ColorPickerFrame.hasOpacity = false
+            ColorPickerFrame.opacity = nil
+            ColorPickerFrame.previousValues = { r = oldRed, g = oldGreen, b = oldBlue }
+            ColorPickerFrame.func = function()
+                local r, g, b = ColorPickerFrame:GetColorRGB()
+                ApplyColor(r, g, b)
+            end
+            ColorPickerFrame.cancelFunc = OnCancel
+            ColorPickerFrame:SetColorRGB(oldRed, oldGreen, oldBlue)
+            ColorPickerFrame:Show()
+        end
     end)
     Refresh()
     return row, Refresh

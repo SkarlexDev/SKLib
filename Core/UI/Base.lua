@@ -10,7 +10,7 @@ UI.DEFAULT_INSETS = DEFAULT_INSETS
 -- Cache frequently used globals for the UI builder path
 local math_floor = math.floor
 local tostring = tostring
-local unpack = unpack
+local unpack = unpack or table.unpack
 
 local function ApplyInterfaceFont(fontString, template, fontPath, size, flags)
     local _, templateSize = fontString:GetFont()
@@ -47,7 +47,9 @@ function UI:ConfigureFrame(widget, params, defaultCenter)
         widget:SetHeight(params.height)
     end
 
-    widget:ClearAllPoints()
+    if widget.ClearAllPoints then
+        widget:ClearAllPoints()
+    end
     if params.points then
         for _, point in ipairs(params.points) do
             widget:SetPoint(unpack(point))

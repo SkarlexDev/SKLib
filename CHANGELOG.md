@@ -1,5 +1,12 @@
 # SKLib
 
+## 1.1.5
+- Add shared Discord support module (`SKLib.Support`) with the Skarlex community invite, copyable invite popup, and reusable support card/section builders.
+
+## 1.1.4
+- Add WoW: Forever (16001) and legacy client interfaces.
+- Add legacy client compatibility fallbacks for unpack, ColorPicker, and the interface version check.
+
 ## 1.1.3
 - Game version update
 
