@@ -2,9 +2,10 @@
 
 ## Title: SKLib
 ## Author: Skarlex
-## Version: 1.1.5
-## Notes: Shared UI theme and utility functions for Skarlex addons.
+## Version: 2.0.0
+## Notes: Modern shared UI theme studio, widget builders, and utilities for Skarlex addons. Type /sklib to customize colors.
 ## IconTexture: Interface\AddOns\SKLib\Media\Textures\Logo
+## SavedVariables: SKLibDB
 
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
@@ -26,8 +27,9 @@ Libs\AceTab-3.0\AceTab-3.0.xml
 Libs\AceSerializer-3.0\AceSerializer-3.0.xml
 
 SKLib.lua
-Core\Theme.lua
 Core\Utilities.lua
+Core\Theme.lua
 Core\Support.lua
 Core\UI\Base.lua
 Core\UI\Widgets.lua
+Core\ThemeEditor.lua

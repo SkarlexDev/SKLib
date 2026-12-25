@@ -5,11 +5,25 @@ SKLib.UI = UI
 local COLORS = SKLib.Theme.colors
 local WHITE_TEXTURE = "Interface\\Buttons\\WHITE8X8"
 local DEFAULT_INSETS = { left = 1, right = 1, top = 1, bottom = 1 }
+local DEFAULT_BACKDROP = {
+    bgFile = WHITE_TEXTURE,
+    edgeFile = WHITE_TEXTURE,
+    tileEdge = false,
+    edgeSize = 1,
+    insets = DEFAULT_INSETS,
+}
+local NO_INSET_BACKDROP = {
+    bgFile = WHITE_TEXTURE,
+    edgeFile = WHITE_TEXTURE,
+    tileEdge = false,
+    edgeSize = 1,
+}
 UI.DEFAULT_INSETS = DEFAULT_INSETS
+UI.WHITE_TEXTURE = WHITE_TEXTURE
 
 -- Cache frequently used globals for the UI builder path
-local math_floor = math.floor
-local tostring = tostring
+local ipairs = ipairs
+local type = type
 local unpack = unpack or table.unpack
 
 local function ApplyInterfaceFont(fontString, template, fontPath, size, flags)
@@ -79,15 +93,34 @@ end
 
 function UI:ApplyBackdrop(widget, params)
     params = params or {}
-    widget:SetBackdrop({
-        bgFile = params.bgFile or WHITE_TEXTURE,
-        edgeFile = params.edgeFile or WHITE_TEXTURE,
-        tileEdge = false,
-        edgeSize = params.edgeSize or 1,
-        insets = params.insets or DEFAULT_INSETS,
-    })
-    widget:SetBackdropColor(unpack(params.background or COLORS.panel))
-    widget:SetBackdropBorderColor(unpack(params.border or COLORS.border))
+    if not params.bgFile and not params.edgeFile and not params.edgeSize then
+        if params.insets == false then
+            widget:SetBackdrop(NO_INSET_BACKDROP)
+        elseif not params.insets or params.insets == DEFAULT_INSETS then
+            widget:SetBackdrop(DEFAULT_BACKDROP)
+        else
+            widget:SetBackdrop({
+                bgFile = WHITE_TEXTURE,
+                edgeFile = WHITE_TEXTURE,
+                tileEdge = false,
+                edgeSize = 1,
+                insets = params.insets,
+            })
+        end
+    else
+        widget:SetBackdrop({
+            bgFile = params.bgFile or WHITE_TEXTURE,
+            edgeFile = params.edgeFile or WHITE_TEXTURE,
+            tileEdge = false,
+            edgeSize = params.edgeSize or 1,
+            insets = params.insets ~= false and (params.insets or DEFAULT_INSETS) or nil,
+        })
+    end
+    local bg = params.background or COLORS.panel
+    local border = params.border or COLORS.border
+    widget:SetBackdropColor(unpack(bg))
+    widget:SetBackdropBorderColor(unpack(border))
+    SKLib:TrackFrameTheme(widget, bg, border)
 end
 
 function UI:FrameBuilder(params)
@@ -109,7 +142,9 @@ function UI:FontBuilder(params)
     self:ConfigureFrame(label, params, true)
     label:SetText(params.text or "")
     ApplyInterfaceFont(label, template, params.fontPath, params.size, params.flags)
-    label:SetTextColor(unpack(params.color or COLORS.text))
+    local color = params.color or COLORS.text
+    label:SetTextColor(unpack(color))
+    SKLib:TrackFontTheme(label, color)
     if params.justifyH then
         label:SetJustifyH(params.justifyH)
     end
@@ -131,6 +166,7 @@ function UI:CreateFont(parent, text, template, point, relativeTo, relativePoint,
     label:SetText(text or "")
     if color then
         label:SetTextColor(unpack(color))
+        SKLib:TrackFontTheme(label, color)
     end
     return label
 end
@@ -146,18 +182,36 @@ function UI:CreateBackdropFrame(params, colors)
 
     if params.backdrop ~= false then
         local backdrop = params.backdrop or {}
-        local backdropInfo = {
-            bgFile = backdrop.bgFile or WHITE_TEXTURE,
-            edgeFile = backdrop.edgeFile or WHITE_TEXTURE,
-            edgeSize = backdrop.edgeSize or 1,
-        }
-        if backdrop.insets ~= false then
-            backdropInfo.insets = backdrop.insets or DEFAULT_INSETS
+        if not backdrop.bgFile and not backdrop.edgeFile and not backdrop.edgeSize then
+            if backdrop.insets == false then
+                frame:SetBackdrop(NO_INSET_BACKDROP)
+            elseif not backdrop.insets or backdrop.insets == DEFAULT_INSETS then
+                frame:SetBackdrop(DEFAULT_BACKDROP)
+            else
+                frame:SetBackdrop({
+                    bgFile = WHITE_TEXTURE,
+                    edgeFile = WHITE_TEXTURE,
+                    edgeSize = 1,
+                    insets = backdrop.insets,
+                })
+            end
+        else
+            local backdropInfo = {
+                bgFile = backdrop.bgFile or WHITE_TEXTURE,
+                edgeFile = backdrop.edgeFile or WHITE_TEXTURE,
+                edgeSize = backdrop.edgeSize or 1,
+            }
+            if backdrop.insets ~= false then
+                backdropInfo.insets = backdrop.insets or DEFAULT_INSETS
+            end
+            frame:SetBackdrop(backdropInfo)
         end
-        frame:SetBackdrop(backdropInfo)
         local palette = colors or params.colors or COLORS
-        frame:SetBackdropColor(unpack(params.backgroundColor or palette.panel))
-        frame:SetBackdropBorderColor(unpack(params.borderColor or palette.border))
+        local bg = params.backgroundColor or palette.panel
+        local border = params.borderColor or palette.border
+        frame:SetBackdropColor(unpack(bg))
+        frame:SetBackdropBorderColor(unpack(border))
+        SKLib:TrackFrameTheme(frame, bg, border)
     end
     return frame
 end

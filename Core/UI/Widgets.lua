@@ -51,29 +51,88 @@ function UI:ButtonBuilder(params)
     local normalTextColor = params.textColor or COLORS.text
     local hoverTextColor = params.hoverTextColor or normalTextColor
     button:SetScript("OnEnter", function(widget)
-        widget:SetBackdropColor(unpack(hoverBackground))
-        widget:SetBackdropBorderColor(unpack(hoverBorder))
+        if not widget:IsEnabled() then return end
+        widget:SetBackdropColor(unpack(widget.hoverBackgroundColor or hoverBackground))
+        widget:SetBackdropBorderColor(unpack(widget.hoverBorderColor or hoverBorder))
         if label then
-            label:SetTextColor(unpack(hoverTextColor))
+            label:SetTextColor(unpack(widget.hoverTextColor or hoverTextColor))
         end
         if params.onEnterScript then
             params.onEnterScript(widget)
         end
     end)
     button:SetScript("OnLeave", function(widget)
-        widget:SetBackdropColor(unpack(normalBackground))
-        widget:SetBackdropBorderColor(unpack(normalBorder))
+        if not widget:IsEnabled() then return end
+        widget:SetBackdropColor(unpack(widget.normalBackgroundColor or normalBackground))
+        widget:SetBackdropBorderColor(unpack(widget.normalBorderColor or normalBorder))
         if label then
-            label:SetTextColor(unpack(normalTextColor))
+            label:SetTextColor(unpack(widget.normalTextColor or normalTextColor))
         end
         if params.onLeaveScript then
             params.onLeaveScript(widget)
         end
     end)
+    button:SetScript("OnMouseDown", function(widget)
+        if not widget:IsEnabled() then return end
+        widget:SetAlpha(0.85)
+    end)
+    button:SetScript("OnMouseUp", function(widget)
+        widget:SetAlpha(widget:IsEnabled() and 1 or 0.55)
+    end)
+    button:HookScript("OnDisable", function(widget)
+        widget:SetAlpha(0.55)
+    end)
+    button:HookScript("OnEnable", function(widget)
+        widget:SetAlpha(1)
+    end)
     if params.onClickScript then
         button:SetScript("OnClick", params.onClickScript)
     end
+    SKLib:TrackButtonTheme(button, normalBackground, hoverBackground, normalBorder, hoverBorder, normalTextColor, hoverTextColor)
     return button
+end
+
+-- Elevated card surface with optional 2px left accent bar, subtle top glass sheen, and heading.
+function UI:CardBuilder(params)
+    params = params or {}
+    local card = self:CreateBackdropFrame({
+        name = params.name,
+        parent = params.parent,
+        width = params.width,
+        height = params.height,
+        point = params.point,
+        points = params.points,
+        backgroundColor = params.background or COLORS.panelRaised,
+        borderColor = params.border or COLORS.border,
+        backdrop = { insets = false },
+    })
+
+    -- Subtle 1px top specular sheen for modern depth
+    local sheen = card:CreateTexture(nil, "BORDER")
+    sheen:SetHeight(1)
+    sheen:SetPoint("TOPLEFT", card, "TOPLEFT", 2, -1)
+    sheen:SetPoint("TOPRIGHT", card, "TOPRIGHT", -2, -1)
+    sheen:SetColorTexture(1, 1, 1, 0.06)
+    card.sheen = sheen
+
+    if params.accentBar ~= false then
+        local accentColor = params.accentColor or COLORS.accent
+        local bar = card:CreateTexture(nil, "ARTWORK")
+        bar:SetWidth(params.accentBarWidth or 2)
+        bar:SetPoint("TOPLEFT", card, "TOPLEFT", 1, -8)
+        bar:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 1, 8)
+        bar:SetColorTexture(unpack(accentColor))
+        SKLib:TrackTextureTheme(bar, accentColor)
+        card.accentBar = bar
+    end
+
+    if params.title then
+        card.title = self:CreateFont(card, params.title, params.titleTemplate or "GameFontNormal",
+            "TOPLEFT", card, "TOPLEFT", params.accentBar ~= false and 14 or 12, -10,
+            params.titleColor or COLORS.text)
+    end
+
+    return card
 end
 function UI:ToggleBuilder(params)
     params = params or {}
@@ -152,8 +211,8 @@ function UI:ToggleBuilder(params)
         switch:SetBackdropColor(unpack(switchColor))
         switch:SetBackdropBorderColor(unpack(
             hovered and (params.switchHoverBorder or COLORS.accent)
-            or (params.switchBorder or COLORS.border)))
-        switch:SetAlpha(hovered and 1 or (params.switchAlpha or 0.9))
+            or (enabled and COLORS.accent or (params.switchBorder or COLORS.border))))
+        switch:SetAlpha(hovered and 1 or (params.switchAlpha or 0.95))
         thumb:ClearAllPoints()
         thumb:SetPoint(enabled and "RIGHT" or "LEFT", switch,
             enabled and "RIGHT" or "LEFT", enabled and -3 or 3, 0)
@@ -177,6 +236,7 @@ function UI:ToggleBuilder(params)
         end
         Refresh()
     end)
+    SKLib:RegisterThemeCallback(row, Refresh)
     return row, Refresh
 end
 function UI:SliderRowBuilder(params)
@@ -270,15 +330,44 @@ function UI:ColorPickerRowBuilder(params)
         color = params.textColor or COLORS.text,
     })
 
-    local swatch = row:CreateTexture(nil, "ARTWORK")
-    swatch:SetPoint("RIGHT", row, "RIGHT", -(params.swatchRightInset or 12), 0)
-    swatch:SetSize(params.swatchWidth or 32, params.swatchHeight or 24)
+    local swatchFrame = self:CreateBackdropFrame({
+        parent = row,
+        width = (params.swatchWidth or 32) + 2,
+        height = (params.swatchHeight or 22) + 2,
+        point = { "RIGHT", row, "RIGHT", -(params.swatchRightInset or 12), 0 },
+        backgroundColor = COLORS.background,
+        borderColor = COLORS.borderStrong or COLORS.border,
+        backdrop = { insets = false },
+    })
+    local swatch = swatchFrame:CreateTexture(nil, "ARTWORK")
+    swatch:SetPoint("TOPLEFT", swatchFrame, "TOPLEFT", 1, -1)
+    swatch:SetPoint("BOTTOMRIGHT", swatchFrame, "BOTTOMRIGHT", -1, 1)
+
+    local hexLabel
+    if params.showHex then
+        hexLabel = self:FontBuilder({
+            parent = row,
+            template = "GameFontHighlightSmall",
+            text = "",
+            point = { "RIGHT", swatchFrame, "LEFT", -10, 0 },
+            color = COLORS.subtle or COLORS.muted,
+            justifyH = "RIGHT",
+            wordWrap = false,
+        })
+    end
 
     local function Refresh()
         local color = params.getColor and params.getColor()
         color = color or params.defaultColor or COLORS.accent
         swatch:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
+        if hexLabel and SKLib.Util and SKLib.Util.RGBToHex then
+            hexLabel:SetText("#" .. SKLib.Util.RGBToHex(color[1], color[2], color[3]):upper())
+        end
     end
+
+    row.RefreshColor = Refresh
+    row.swatchFrame = swatchFrame
+    row.hexLabel = hexLabel
 
     row:SetScript("OnClick", function()
         local color = params.getColor and params.getColor() or params.defaultColor or COLORS.accent
@@ -369,16 +458,16 @@ function UI:ScrollbarBuilder(params)
     assert(scrollFrame, "ScrollbarBuilder requires a scroll frame")
 
     local parent = params.parent or scrollFrame
-    local width = params.width or 8
-    local offset = params.offset or 4
+    local width = params.width or 6
+    local offset = params.offset or 5
     local thumbInset = params.thumbInset or 1
-    local minimumThumbHeight = params.minimumThumbHeight or 24
+    local minimumThumbHeight = params.minimumThumbHeight or 28
     local trackColor = params.trackColor or COLORS.border
-    local thumbColor = params.thumbColor or COLORS.accentSoft
+    local thumbColor = params.thumbColor or COLORS.borderStrong or COLORS.accentSoft
     local thumbHoverColor = params.thumbHoverColor or COLORS.accent
-    local trackAlpha = params.trackAlpha or 0.2
-    local thumbAlpha = params.thumbAlpha or 0.35
-    local thumbHoverAlpha = params.thumbHoverAlpha or 0.8
+    local trackAlpha = params.trackAlpha or 0.25
+    local thumbAlpha = params.thumbAlpha or 0.55
+    local thumbHoverAlpha = params.thumbHoverAlpha or 0.95
 
     local scrollbar = CreateFrame("Frame", nil, parent)
     scrollbar:SetWidth(width)
