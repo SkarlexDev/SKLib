@@ -1,8 +1,8 @@
-## Interface: 120107, 120200, 16001, 11509, 50504, 40402, 30404, 20506
+## Interface: 120107, 120200, 16001, 16002
 
 ## Title: SKLib
 ## Author: Skarlex
-## Version: 2.0.0
+## Version: 2.0.1
 ## Notes: Modern shared UI theme studio, widget builders, and utilities for Skarlex addons. Type /sklib to customize colors.
 ## IconTexture: Interface\AddOns\SKLib\Media\Textures\Logo
 ## SavedVariables: SKLibDB
